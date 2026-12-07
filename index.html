@@ -280,8 +280,6 @@ else{
  const head=new T.Group();head.position.set(0,3.1,0);me.add(head);
  const face=add(new T.SphereGeometry(.4,28,20),skin,0,0,0,head);face.scale.set(.95,1.12,1);
  add(new T.CylinderGeometry(.14,.16,.28,12),skin,0,-.47,0,head);
- add(new T.SphereGeometry(.045,10,8),skin,0,-.04,.4,head);
- [-1,1].forEach(d=>{add(new T.SphereGeometry(.042,10,8),M("#2a1a12"),d*.14,.07,.37,head);const br=add(new T.BoxGeometry(.17,.035,.04),M("#24160e"),d*.14,.17,.37,head);br.rotation.z=-d*.12});
  
  const cap=add(new T.SphereGeometry(.46,28,20,0,Math.PI*2,0,Math.PI/1.85),hair,0,.04,-.04,head);cap.scale.set(1.02,1.05,1.05);cap.rotation.set(-.5,0,.12);
  const fr=add(new T.SphereGeometry(.24,16,12),hair,-.16,.3,.24,head);fr.scale.set(1.3,.55,.7);fr.rotation.z=.5;
@@ -307,13 +305,21 @@ else{
  const chest=add(new T.SphereGeometry(.46,20,14),shirt,0,2.42,0,me);chest.scale.set(1,.55,.85);
  add(new T.CylinderGeometry(.15,.15,.05,12),M("#d9ad92"),0,2.82,0,me);
  // face: bigger eyes with a highlight, cheeks, softer nose, open smile
- [-1,1].forEach(d=>{const hl=add(new T.SphereGeometry(.013,6,4),new T.MeshBasicMaterial({color:"#fff"}),d*.14+.012,.085,.392,head);
-  const ck=add(new T.SphereGeometry(.07,10,8),M("#f2a99a",{transparent:true,opacity:.55}),d*.24,-.1,.3,head);ck.scale.set(1,.6,.4)});
- const mouth=add(new T.SphereGeometry(.07,14,10,0,Math.PI*2,Math.PI/2,Math.PI/2),M("#7a2e2a"),0,-.17,.35,head);mouth.scale.set(1.1,.7,.5);
  // extra curls on top for the wavy hair
  for(let k=0;k<9;k++){const a=k/9*Math.PI*2,c=add(new T.SphereGeometry(.13,10,8),hair,Math.cos(a)*.24,.36+Math.sin(k*1.7)*.03,Math.sin(a)*.22-.04,head);c.scale.set(1,.7,1)}
- const lids=[];[-1,1].forEach(d=>{const ew=add(new T.SphereGeometry(.075,12,10),white,d*.14,.07,.33,head);ew.scale.set(1,.95,.5);
-  const lid=add(new T.SphereGeometry(.078,12,10),skin,d*.14,.07,.335,head);lid.scale.set(1,0,.55);lids.push(lid)});
+ // the face is painted on the head like a cartoon: eyes, brows, blush, smile (two versions for blinking)
+ const faceTex=closed=>{const c=document.createElement("canvas");c.width=1024;c.height=512;const x=c.getContext("2d");x.fillStyle="#f0c9ae";x.fillRect(0,0,1024,512);
+  const cx=256,cy=256;x.lineCap="round";
+  [-1,1].forEach(d=>{const ex=cx+d*60,ey=cy-24;
+   const g=x.createRadialGradient(cx+d*92,cy+40,0,cx+d*92,cy+40,34);g.addColorStop(0,"rgba(240,130,120,.45)");g.addColorStop(1,"rgba(240,130,120,0)");x.fillStyle=g;x.fillRect(cx+d*92-40,cy,80,80);
+   x.strokeStyle="#3a2416";x.lineWidth=7;x.beginPath();x.moveTo(ex-20,cy-66+(d<0?4:0));x.quadraticCurveTo(ex,cy-76,ex+20,cy-66+(d>0?4:0));x.stroke();
+   if(closed){x.lineWidth=5;x.beginPath();x.arc(ex,ey,13,.15*Math.PI,.85*Math.PI);x.stroke()}
+   else{x.fillStyle="#2a1a12";x.beginPath();x.ellipse(ex,ey,11,16,0,0,7);x.fill();x.fillStyle="#fff";x.beginPath();x.arc(ex+4,ey-6,4,0,7);x.fill()}});
+  x.strokeStyle="#d49a80";x.lineWidth=4;x.beginPath();x.arc(cx,cy+12,8,.1*Math.PI,.9*Math.PI);x.stroke();
+  x.strokeStyle="#9a4a42";x.lineWidth=6;x.beginPath();x.arc(cx,cy+34,26,.2*Math.PI,.8*Math.PI);x.stroke();
+  return new T.CanvasTexture(c)};
+ const faceOpen=faceTex(false),faceShut=faceTex(true);face.material=new T.MeshStandardMaterial({map:faceOpen,roughness:.75});
+ const lids=[];
 
  const ray=new T.Raycaster(),ptr=new T.Vector2();let cur=null,seq=null,spin=0,t0=0,mx=0,my=0;
  function size(){const w=box.clientWidth,h=box.clientHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.position.set(0,w<760?4.6:3.9,w<760?13:8.6);cam.updateProjectionMatrix();if(window.neon)neon.scale.setScalar(Math.min(1,w/h*1.1))}
@@ -362,7 +368,7 @@ else{
   if(tgtR)reach(armR,q0R,tgtR,wR);else if(playing&&!reduce)reach(armR,q0R,tp.set(.15,1.99,1.55+Math.sin(t*.3)*.05),.85);else armR.quaternion.slerp(q0R,Math.min(1,dt*5));
   // left hand rests on a headphone cup while the record plays
   if(playing&&!reduce){tp.set(dest.x+.15+Math.sin(t*2.1)*.12,dest.y+.08,dest.z+.55);reach(armL,q0L,tp,.9)}else armL.quaternion.slerp(q0L,Math.min(1,dt*5));
-  blink-=dt;const bl=blink<.12?1:0;if(blink<0)blink=2.5+Math.random()*3;lids.forEach(l=>l.scale.y=bl?.85:0);
+  blink-=dt;const bl=blink<.12?1:0;if(blink<0)blink=2.5+Math.random()*3;face.material.map=bl?faceShut:faceOpen;
   const ox=innerWidth>760&&!$("notes").hidden?1.6:0,oy=innerWidth<=760&&!$("notes").hidden?-1.6:0;cam.position.x+=(mx*.8+ox-cam.position.x)*.05;cam.lookAt(ox,2.7+oy,0);
   life(t,dt,playing,cur!==null?R[cur].c:"#ff6a3d");ren.render(scene,cam);requestAnimationFrame(loop)})();
  const h0=location.hash.slice(1),k0=R.findIndex(r=>r.id==h0);if(k0>=0)play(k0);
